@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>카페 스티커 지도</title>
+<meta name="description" content="다녀온 카페마다 지도에 스티커를 붙이고, 사진과 메뉴, 후기를 모아 두는 나만의 카페 기록장">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23EC4E93' stroke='white' stroke-width='3'/%3E%3Cpath d='M9 13h11v4a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z' fill='none' stroke='white' stroke-width='2'/%3E%3Cpath d='M20 14h1.5a2 2 0 0 1 0 4H20' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gaegu:wght@400;700&family=Gowun+Dodum&family=IBM+Plex+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1>카페 스티커 지도<span class="dot">.</span></h1>
+      <p>다녀온 카페마다 스티커를 하나씩 붙여요</p>
+    </div>
+    <div class="stats">
+      <div><b id="st-count">0</b>스티커</div>
+      <div><b id="st-area">0</b>동네</div>
+      <div><b id="st-photo">0</b>사진</div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <section class="map-frame" id="mapFrame" aria-label="카페 지도">
+      <div id="map" class="map"></div>
+      <div class="map-msg" id="mapMsg" hidden></div>
+      <button class="fit-btn" id="fitBtn" type="button">전체 스티커 보기</button>
+    </section>
+
+    <aside class="list" aria-label="카페 목록">
+      <h2>최근에 다녀온 순서</h2>
+      <div class="items" id="items"></div>
+      <p class="note">스티커나 이름을 누르면 그 카페 안으로 들어가요.</p>
+    </aside>
+  </div>
+</div>
+
+<div class="vortex" id="vortex" aria-hidden="true"></div>
+
+<section class="detail" id="detail" hidden role="dialog" aria-modal="true" aria-labelledby="d-name">
+  <div class="detail-inner" id="detailInner">
+    <div class="d-bar">
+      <button class="btn" id="backBtn" type="button">← 지도로 나가기</button>
+      <div class="d-links" id="dLinks"></div>
+    </div>
+    <div class="d-hero" id="dHero">
+      <div class="big" id="dBig"></div>
+      <div class="d-head">
+        <h2 id="d-name"></h2>
+        <div class="d-meta" id="dMeta"></div>
+      </div>
+    </div>
+    <div>
+      <h3 class="sec-h">찍은 사진</h3>
+      <div id="dPhotos"></div>
+    </div>
+    <div class="d-grid">
+      <div>
+        <h3 class="sec-h">후기</h3>
+        <div class="review" id="dReview"></div>
+      </div>
+      <div>
+        <h3 class="sec-h">마신 것 · 먹은 것</h3>
+        <div class="menu" id="dMenu"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="lightbox" id="lightbox" hidden><img id="lbImg" alt=""></div>
+
+<script src="data/cafes.js"></script>
+<script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=f452b3486e2277ba55440be489ccfdb7&autoload=false"></script>
+<script src="app.js"></script>
+</body>
+</html>
