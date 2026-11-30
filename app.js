@@ -1,7 +1,7 @@
 (() => {
 const $ = id => document.getElementById(id);
 const COLORS = ["pink", "yellow", "blue", "green", "plum"];
-const DARK_TEXT = { yellow: true };            // 밝은 스티커 위에는 진한 글씨
+const DARK_TEXT = { yellow: true, green: true }; // 밝은 색 위에는 진한 컵 아이콘
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 const cafes = (Array.isArray(window.CAFES) ? window.CAFES : [])
   .filter(c => c && c.id && isFinite(c.lat) && isFinite(c.lng))
@@ -34,19 +34,25 @@ const colorOf = c => COLORS.includes(c.color) ? c.color : "pink";
 const cupStroke = col => DARK_TEXT[col] ? "#1F2B33" : "#fff";
 const won = p => { const n = Number(p); return p === "" || p == null || isNaN(n) ? "" : n.toLocaleString("ko-KR") + "원"; };
 const fmtDate = d => { const [y, m, dd] = String(d || "").split("-"); return y && m && dd ? `${y}.${m}.${dd}` : (d || ""); };
+const firstPhoto = c => (Array.isArray(c.photos) ? c.photos.find(p => typeof p === "string") : null);
+const pad2 = n => String(n).padStart(2, "0");
+const stampDate = d => { const [y, m, dd] = String(d || "").split("-"); return y && m && dd ? `'${y.slice(2)}  ${m}  ${dd}` : ""; };
+function snapInner(c, size) {
+  const col = colorOf(c), src = firstPhoto(c);
+  return src ? h("img", { src, alt: "", loading: "lazy" }) : CUP(cupStroke(col));
+}
 const kakaoLink = (kind, c) => `https://map.kakao.com/link/${kind}/${encodeURIComponent(c.name)},${c.lat},${c.lng}`;
 
 /* ---------- 목록 + 숫자 ---------- */
 function renderList() {
-  $("items").replaceChildren(...cafes.map(c => h("button", { class: "item", type: "button", onclick: () => openCafe(c.id) },
-    h("span", { class: "mini", style: `--c:var(--${colorOf(c)})` }),
+  $("items").replaceChildren(...cafes.map((c, i) => h("button", { class: "item", type: "button", onclick: () => openCafe(c.id) },
+    h("span", { class: "thumb", style: `--c:var(--${colorOf(c)})` }, snapInner(c)),
     h("span", { style: "min-width:0" },
-      h("div", { class: "nm" }, c.name, c.example ? h("span", { class: "muted", style: "font-weight:400;font-size:12px" }, " · 예시") : null),
-      h("div", { class: "sub" }, c.area || "")),
-    h("span", { class: "dt" }, fmtDate(c.visited)))));
-  $("st-count").textContent = cafes.length;
-  $("st-area").textContent = new Set(cafes.map(c => c.area).filter(Boolean)).size;
-  $("st-photo").textContent = cafes.reduce((s, c) => s + (Array.isArray(c.photos) ? c.photos.length : 0), 0);
+      h("div", { class: "nm" }, c.name),
+      h("div", { class: "sub" }, h("span", { class: "fr" }, pad2(cafes.length - i) + "A"), h("span", {}, c.area || ""), c.example ? h("span", {}, "예시") : null)))));
+  $("st-count").textContent = pad2(cafes.length);
+  $("st-area").textContent = pad2(new Set(cafes.map(c => c.area).filter(Boolean)).size);
+  $("st-photo").textContent = pad2(cafes.reduce((s, c) => s + (Array.isArray(c.photos) ? c.photos.length : 0), 0));
 }
 
 /* ---------- 카카오맵 ---------- */
@@ -68,11 +74,11 @@ function initMap() {
   for (const c of cafes) {
     const col = colorOf(c);
     const el = h("button", {
-      class: "sticker" + (c.example ? " ex" : ""), type: "button", "data-id": c.id,
-      style: `--c:var(--${col});--r:${tilt(c.id)}deg`, "aria-label": `${c.name} 열기`,
+      class: "pin" + (c.example ? " ex" : ""), type: "button", "data-id": c.id,
+      style: `--c:var(--${col});--r:${tilt(c.id) * 0.8}deg`, "aria-label": `${c.name} 열기`,
       onclick: e => { e.stopPropagation(); openCafe(c.id); }
-    }, h("span", { class: "disc" }, CUP(cupStroke(col))), h("span", { class: "tag" }, c.name));
-    new kakao.maps.CustomOverlay({ map, position: new kakao.maps.LatLng(c.lat, c.lng), content: el, yAnchor: 0.35, clickable: true });
+    }, h("span", { class: "snap" }, h("span", { class: "img" }, snapInner(c))), h("span", { class: "tag" }, c.name));
+    new kakao.maps.CustomOverlay({ map, position: new kakao.maps.LatLng(c.lat, c.lng), content: el, yAnchor: 0.4, clickable: true });
   }
   fitAll();
   if (!cafes.length) showMapMsg("아직 붙인 스티커가 없어요", "data/cafes.js 에 첫 카페를 추가해 보세요.");
@@ -81,17 +87,13 @@ $("fitBtn").onclick = fitAll;
 
 /* ---------- 카페 페이지 채우기 ---------- */
 function fillDetail(c) {
-  const col = colorOf(c);
-  const hero = $("dHero");
-  hero.style.setProperty("--c", `var(--${col})`);
-  hero.classList.toggle("light", !!DARK_TEXT[col]);
-  $("dBig").replaceChildren(CUP(cupStroke(col)));
+  $("dDate").textContent = stampDate(c.visited);
   $("d-name").textContent = c.name;
   $("dMeta").replaceChildren(
     c.area ? h("span", {}, c.area) : null,
-    c.visited ? h("span", { class: "mono" }, fmtDate(c.visited) + " 방문") : null,
+    c.address ? h("span", {}, c.address) : null,
     c.rating ? beans(Math.max(0, Math.min(5, Number(c.rating) || 0))) : null,
-    c.example ? h("span", { class: "mono" }, "예시 기록") : null);
+    c.example ? h("span", { class: "ex" }, "예시 기록") : null);
   $("dLinks").replaceChildren(
     h("a", { class: "btn ghost", href: kakaoLink("map", c), target: "_blank", rel: "noopener" }, "카카오맵에서 보기"),
     h("a", { class: "btn ghost", href: kakaoLink("to", c), target: "_blank", rel: "noopener" }, "길찾기"));
@@ -101,21 +103,28 @@ function fillDetail(c) {
     ? h("div", { class: "photos" }, photos.map((src, i) => h("button", {
         class: "polaroid", type: "button", style: `--r:${tilt(src + i) / 2.5}deg`, "aria-label": "사진 크게 보기",
         onclick: () => { $("lbImg").src = src; $("lbImg").alt = `${c.name} 사진 ${i + 1}`; $("lightbox").hidden = false; }
-      }, h("img", { src, alt: `${c.name} 사진 ${i + 1}`, loading: "lazy" }))))
-    : h("div", { class: "ph-empty" }, CUP("var(--line)"), "아직 사진이 없어요."));
+      }, h("img", { src, alt: `${c.name} 사진 ${i + 1}`, loading: "lazy" }), h("span", { class: "cap" }, i === 0 ? c.name : ""))))
+    : h("div", { class: "ph-empty" }, [0, 1].map(i => h("div", { class: "polaroid", style: `--r:${i ? 2.5 : -2}deg` },
+        h("div", { class: "blank" }, i ? "" : "아직 현상 중인 사진"), h("span", { class: "cap" }, "")))));
 
   $("dReview").replaceChildren(c.review ? c.review : h("span", { class: "muted" }, "아직 후기를 쓰지 않았어요."));
+
   const menus = Array.isArray(c.menus) ? c.menus.filter(m => m && m.name) : [];
-  $("dMenu").replaceChildren(...(menus.length
-    ? menus.map(m => h("div", { class: "menu-row" },
-        h("div", { class: "l" }, h("span", { class: "n" }, m.name), h("span", { class: "lead" }), h("span", { class: "p" }, won(m.price))),
-        m.note ? h("div", { class: "c" }, m.note) : null))
-    : [h("span", { class: "muted" }, "기록한 메뉴가 없어요.")]));
+  const total = menus.reduce((s, m) => s + (Number(m.price) || 0), 0);
+  $("dMenu").replaceChildren(
+    h("div", { class: "rh" }, h("b", {}, c.name), h("span", {}, (fmtDate(c.visited) || "") + (c.area ? "  ·  " + c.area : ""))),
+    ...(menus.length
+      ? menus.map(m => h("div", { class: "row" },
+          h("div", { class: "l" }, h("span", {}, m.name), h("span", { class: "p" }, won(m.price))),
+          m.note ? h("div", { class: "c" }, m.note) : null))
+      : [h("div", { class: "row" }, h("div", { class: "c" }, "기록한 메뉴가 없어요."))]),
+    total ? h("div", { class: "total" }, h("span", {}, "합계"), h("span", {}, won(total))) : null,
+    h("div", { class: "thanks" }, "THANK YOU · 또 올게요"));
 }
 
 /* ---------- 빨려 들어가기 / 빠져나오기 ---------- */
 function stickerPoint(id) {
-  const disc = document.querySelector(`.sticker[data-id="${CSS.escape(id)}"] .disc`);
+  const disc = document.querySelector(`.pin[data-id="${CSS.escape(id)}"] .snap`);
   if (disc) {
     const r = disc.getBoundingClientRect();
     const f = $("mapFrame").getBoundingClientRect();
